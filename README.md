@@ -2,7 +2,7 @@
 
 Personen auf Drohnenbildern erkennen. Portfolio-Projekt und Vorstudie für eine Such- und Rettungsdrohne, nicht für echte Einsätze.
 
-**Stand:** Daten aufgeteilt. Als Nächstes: Basismessung mit unverändertem RT-DETR R18.
+**Stand:** Basismessung mit unverändertem RT-DETR R18 fertig. Als Nächstes: Nachtraining.
 
 ## Daten
 
@@ -24,3 +24,18 @@ Die mitgelieferte Aufteilung wird nicht benutzt: 65 der 101 Testbilder sind byte
 | test | BLI, BRS, CAB, JAS, TRS | 318 | 411 | 120 |
 
 Die Testdaten werden erst ganz am Schluss einmal ausgewertet.
+
+## Basismessung (Validierung)
+
+Unverändertes [RT-DETR R18](https://huggingface.co/PekingU/rtdetr_r18vd) (Apache 2.0), 275 Bilder, 329 Personen. Treffer ab IoU 0,5. Schwelle: bester F2-Wert auf der Validierung, F2 gewichtet Recall stärker als Precision.
+
+| | Schwelle | Recall | Precision | Fehlalarme/Bild | AP50 | mAP 50-95 | Zeit/Bild (M2) |
+|---|---|---|---|---|---|---|---|
+| ganzes Bild verkleinert | 0,10 | 26,1 % | 8,6 % | 3,31 | 9,4 % | 5,4 % | 0,2 s |
+| 63 Kacheln (640 px, 200 px Überlappung) | 0,34 | 41,3 % | 33,7 % | 0,97 | 30,5 % | 19,0 % | 6,4 s |
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python evaluate.py --name basis-ohne-kacheln --no-tiles
+.venv/bin/python evaluate.py --name basis
+```
