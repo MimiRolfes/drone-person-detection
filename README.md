@@ -2,7 +2,7 @@
 
 Personen auf Drohnenbildern erkennen. Portfolio-Projekt und Vorstudie für eine Such- und Rettungsdrohne, nicht für echte Einsätze.
 
-**Stand:** Basismessung mit unverändertem RT-DETR R18 fertig. Als Nächstes: Nachtraining.
+**Stand:** Basismessung mit unverändertem RT-DETR R18 fertig, Trainingsskript auf dem Mac getestet. Als Nächstes: Nachtraining auf der Cloud-GPU.
 
 ## Daten
 
@@ -38,4 +38,15 @@ Unverändertes [RT-DETR R18](https://huggingface.co/PekingU/rtdetr_r18vd) (Apach
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python evaluate.py --name basis-ohne-kacheln --no-tiles
 .venv/bin/python evaluate.py --name basis
+```
+
+## Nachtraining
+
+`train.py` trainiert auf 640-px-Ausschnitten in Originalgröße, nur mit den Trainingsorten. Vier Ausschnitte pro Bild, jeder zweite enthält eine Person, falls das Bild welche hat. Der volle Lauf (30 Epochen) ist für eine Cloud-GPU gedacht: [kaggle.ipynb](kaggle.ipynb).
+
+Regel, festgelegt vor dem Lauf: Es zählt der gespeicherte Stand mit dem höchsten AP50 auf der Validierung, danach die Schwelle mit dem besten F2-Wert.
+
+```bash
+.venv/bin/python train.py --selftest             # lernt 8 Ausschnitte auswendig, gut 1 Minute auf dem M2
+.venv/bin/python train.py --out data/models/v1   # mit --resume nach einem Abbruch weiter
 ```
