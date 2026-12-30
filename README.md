@@ -2,7 +2,7 @@
 
 Personen auf Drohnenbildern erkennen. Portfolio-Projekt und Vorstudie für eine Such- und Rettungsdrohne, nicht für echte Einsätze.
 
-**Stand:** Basismessung mit unverändertem RT-DETR R18 fertig, Trainingsskript auf dem Mac getestet. Als Nächstes: Nachtraining auf der Cloud-GPU.
+**Stand:** Auf der Validierung findet das nachtrainierte Modell 84,2 % der Personen, das unveränderte 41,3 %. Als Nächstes: einmalige Messung auf den Testdaten, danach die Demo.
 
 ## Daten
 
@@ -50,3 +50,39 @@ Regel, festgelegt vor dem Lauf: Es zählt der gespeicherte Stand mit dem höchst
 .venv/bin/python train.py --selftest             # lernt 8 Ausschnitte auswendig, gut 1 Minute auf dem M2
 .venv/bin/python train.py --out data/models/v1   # mit --resume nach einem Abbruch weiter
 ```
+
+Lauf vom 30.12.2026 auf Kaggle (Tesla T4, 30 Epochen, knapp 2,5 Stunden). Messung auf der Validierung mit denselben Kacheln wie oben:
+
+| | Schwelle | Recall | Precision | Fehlalarme/Bild | AP50 | mAP 50-95 |
+|---|---|---|---|---|---|---|
+| unverändert | 0,34 | 41,3 % | 33,7 % | 0,97 | 30,5 % | 19,0 % |
+| Epoche 1 | 0,68 | 67,2 % | 61,9 % | 0,49 | 57,9 % | 34,8 % |
+| Epoche 5 | 0,57 | 72,3 % | 73,5 % | 0,31 | 69,6 % | 43,0 % |
+| **Epoche 10 (gewählt)** | **0,34** | **84,2 %** | **61,7 %** | **0,63** | **77,6 %** | **50,4 %** |
+| Epoche 15 | 0,50 | 78,7 % | 68,7 % | 0,43 | 75,8 % | 46,6 % |
+| Epoche 20 | 0,29 | 82,7 % | 61,7 % | 0,61 | 75,9 % | 47,4 % |
+| Epoche 25 | 0,28 | 84,2 % | 58,6 % | 0,71 | 75,6 % | 47,0 % |
+| Epoche 30 | 0,38 | 83,0 % | 63,6 % | 0,57 | 76,1 % | 46,9 % |
+
+Stand und Schwelle sind auf der Validierung ausgewählt, die Werte sind deshalb eher zu günstig. Zeit pro Bild: auf 31 Validierungsbildern direkt nacheinander gemessen, brauchen beide Modelle auf dem M2 rund 3 s (unverändert 3,0 s, nachtrainiert 3,2 s). Die 6,4 s oben stammen aus einem früheren, langsameren Lauf mit allen 275 Bildern. Auf der T4 sind es 1,8 s.
+
+## Typische Fehler (Validierung, Epoche 10, Schwelle 0,34)
+
+![20 typische Fehler](docs/fehler.jpg)
+
+Grün: markierte Person. Türkis: Treffer. Rot: Box des Modells ohne Treffer. Ausschnitte aus HERIDAL (CC BY 3.0), Boxen ergänzt. Auswahl und Ursachen nach Augenschein, erzeugt mit `errors.py`.
+
+| Nr. | Fehler | Ursache |
+|---|---|---|
+| 1–4 | Person verpasst und Fehlalarm | Box umfasst den Schatten mit, IoU unter 0,5 |
+| 5, 6 | verpasst | Personen dicht beieinander, eine Box für mehrere |
+| 7–9 | verpasst | dunkle Kleidung im Schatten, Sicherheitswert unter der Schwelle |
+| 10 | verpasst | zwischen Baum und Felsen im Schatten, keine Box |
+| 11 | Person verpasst und Fehlalarm | Markierung umfasst nur den Oberkörper, das Modell die ganze Person |
+| 12 | verpasst | markiert ist gelber Stoff, im Ausschnitt ist keine Person erkennbar |
+| 13–15 | Fehlalarm | Kleidung und Rucksäcke am Boden |
+| 16–18 | Fehlalarm | Steine, überbelichtete Flecken, rotes Auto |
+| 19, 20 | Fehlalarm laut Datensatz | echte Person, im Datensatz nicht markiert |
+
+- Von 52 verpassten Personen haben 44 eine passende Box unterhalb der Schwelle. 39 der 52 stammen von einem Ort (BRA).
+- Von 172 Fehlalarmen liegen 32 an einer markierten Person. Unter den übrigen 140 zeigen mindestens 12 eine echte, nicht markierte Person. Die Precision ist also etwas höher als gemessen; Recall zählt nur markierte Personen. Die Markierungen bleiben unverändert.
