@@ -2,7 +2,29 @@
 
 Personen auf Drohnenbildern erkennen. Portfolio-Projekt und Vorstudie für eine Such- und Rettungsdrohne, nicht für echte Einsätze.
 
-**Stand:** Auf der Validierung findet das nachtrainierte Modell 84,2 % der Personen, das unveränderte 41,3 %. Als Nächstes: einmalige Messung auf den Testdaten, danach die Demo.
+**Stand:** Auf der Validierung findet das nachtrainierte Modell 84,2 % der Personen, das unveränderte 41,3 %. Die Demo läuft. Offen: einmalige Messung auf den Testdaten.
+
+## Demo
+
+![Demo mit sechs Funden](docs/demo.jpg)
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python app.py                                # nachtrainiertes Modell aus data/models/v1/epoch-10
+.venv/bin/python app.py --model PekingU/rtdetr_r18vd   # unverändertes Modell
+```
+
+Dann http://localhost:7860 öffnen, Bild hochladen, „Personen suchen“. Der Regler ändert die Mindest-Sicherheit, ohne neu zu suchen. Das Bild bleibt auf dem eigenen Rechner. Das nachtrainierte Modell liegt nicht im Repo, es entsteht mit [Nachtraining](#nachtraining). Bild: HERIDAL (CC BY 3.0), Validierung, Markierungen ergänzt.
+
+## Grenzen
+
+- **Kein Einsatzwerkzeug.** Auf der Validierung übersieht das Modell 52 von 329 markierten Personen. „0 Funde“ heißt nicht, dass niemand da ist.
+- **Fehlalarme:** 0,63 pro Bild, zum Beispiel Kleidung, Rucksäcke und Steine. Jeder Fund muss von einem Menschen geprüft werden.
+- **Nur ein Datensatz.** Trainiert und gemessen auf HERIDAL. Andere Landschaften, Nacht, Schnee, Wärmebilder und andere Kameras sind nicht geprüft.
+- **Schwankt nach Ort:** 39 der 52 übersehenen Personen stammen von einem einzigen Ort (BRA). Häufige Ursachen sind Schatten und dicht stehende Gruppen.
+- **Der Sicherheitswert ist keine Wahrscheinlichkeit.** Er wurde nicht kalibriert, 60 % heißt nicht „in 6 von 10 Fällen richtig“.
+- **Nicht live:** mehrere Sekunden pro 4000x3000-Bild auf einem M2. Kein Video, keine Drohnensteuerung, keine Gesichtserkennung.
+- **Werte eher zu günstig:** Modellstand und Schwelle sind auf der Validierung ausgewählt, die Testdaten sind noch nicht ausgewertet.
 
 ## Daten
 
