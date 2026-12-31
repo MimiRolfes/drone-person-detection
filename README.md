@@ -10,11 +10,13 @@ Personen auf Drohnenbildern erkennen. Portfolio-Projekt und Vorstudie für eine 
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python app.py                                # nachtrainiertes Modell aus data/models/v1/epoch-10
+curl -fLO https://github.com/MimiRolfes/drone-person-detection/releases/download/v1/model-v1.zip   # 75 MB
+unzip model-v1.zip                                     # legt data/models/v1/epoch-10 an
+.venv/bin/python app.py                                # nachtrainiertes Modell
 .venv/bin/python app.py --model PekingU/rtdetr_r18vd   # unverändertes Modell
 ```
 
-Dann http://localhost:7860 öffnen, Bild hochladen, „Personen suchen“. Der Regler ändert die Mindest-Sicherheit, ohne neu zu suchen. Das Bild bleibt auf dem eigenen Rechner. Das nachtrainierte Modell liegt nicht im Repo, es entsteht mit [Nachtraining](#nachtraining). Bild: HERIDAL (CC BY 3.0), Validierung, Markierungen ergänzt.
+Dann http://localhost:7860 öffnen, Bild hochladen, „Personen suchen“. Der Regler ändert die Mindest-Sicherheit, ohne neu zu suchen. Das Bild bleibt auf dem eigenen Rechner. Das nachtrainierte Modell gibt es als [Release v1](https://github.com/MimiRolfes/drone-person-detection/releases/tag/v1) (Apache 2.0), oder selbst trainieren: [Nachtraining](#nachtraining). Bild: HERIDAL (CC BY 3.0), Validierung, Markierungen ergänzt.
 
 ## Ergebnis auf den Testdaten
 
