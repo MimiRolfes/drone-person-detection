@@ -2,7 +2,7 @@
 
 Personen auf Drohnenbildern erkennen. Portfolio-Projekt und Vorstudie für eine Such- und Rettungsdrohne, nicht für echte Einsätze.
 
-**Stand:** Auf der Validierung findet das nachtrainierte Modell 84,2 % der Personen, das unveränderte 41,3 %. Die Demo läuft. Offen: einmalige Messung auf den Testdaten.
+**Ergebnis:** Auf Testbildern von fünf Orten, die das Modell nie gesehen hat, findet es nach dem Nachtraining 81,0 % der Personen, vorher 35,0 %. Die Fehlalarme sinken von 0,93 auf 0,52 pro Bild.
 
 ## Demo
 
@@ -16,15 +16,38 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Dann http://localhost:7860 öffnen, Bild hochladen, „Personen suchen“. Der Regler ändert die Mindest-Sicherheit, ohne neu zu suchen. Das Bild bleibt auf dem eigenen Rechner. Das nachtrainierte Modell liegt nicht im Repo, es entsteht mit [Nachtraining](#nachtraining). Bild: HERIDAL (CC BY 3.0), Validierung, Markierungen ergänzt.
 
+## Ergebnis auf den Testdaten
+
+Einmalige Messung am 31.12.2026, 318 Bilder, 411 Personen. Modellstand und Schwelle standen vorher fest, danach wurde nichts mehr geändert. Beide Modelle mit denselben Kacheln, Schwelle 0,34, Treffer ab IoU 0,5.
+
+| | Recall | Precision | Fehlalarme/Bild | AP50 | mAP 50-95 | Zeit/Bild (M2) |
+|---|---|---|---|---|---|---|
+| unverändert | 35,0 % | 32,7 % | 0,93 | 27,3 % | 12,7 % | 6,1 s |
+| **nachtrainiert** | **81,0 %** | **66,9 %** | **0,52** | **79,8 %** | **47,2 %** | 7,4 s |
+
+Recall nach Ort:
+
+| Ort | Bilder | Personen | unverändert | nachtrainiert |
+|---|---|---|---|---|
+| BLI | 9 | 46 | 52,2 % | 84,8 % |
+| BRS | 66 | 103 | 24,3 % | 58,3 % |
+| CAB | 8 | 34 | 44,1 % | 82,4 % |
+| JAS | 186 | 98 | 56,1 % | 93,9 % |
+| TRS | 49 | 130 | 19,2 % | 87,7 % |
+
+```bash
+.venv/bin/python evaluate.py --name basis --split test --threshold 0.34 --final
+.venv/bin/python evaluate.py --name v1-epoch-10 --model data/models/v1/epoch-10 --split test --threshold 0.34 --final
+```
+
 ## Grenzen
 
-- **Kein Einsatzwerkzeug.** Auf der Validierung übersieht das Modell 52 von 329 markierten Personen. „0 Funde“ heißt nicht, dass niemand da ist.
-- **Fehlalarme:** 0,63 pro Bild, zum Beispiel Kleidung, Rucksäcke und Steine. Jeder Fund muss von einem Menschen geprüft werden.
+- **Kein Einsatzwerkzeug.** Auf den Testdaten übersieht das Modell 78 von 411 markierten Personen. „0 Funde“ heißt nicht, dass niemand da ist.
+- **Fehlalarme:** 0,52 pro Bild auf den Testdaten. Auf der Validierung waren es zum Beispiel Kleidung, Rucksäcke und Steine. Jeder Fund muss von einem Menschen geprüft werden.
 - **Nur ein Datensatz.** Trainiert und gemessen auf HERIDAL. Andere Landschaften, Nacht, Schnee, Wärmebilder und andere Kameras sind nicht geprüft.
-- **Schwankt nach Ort:** 39 der 52 übersehenen Personen stammen von einem einzigen Ort (BRA). Häufige Ursachen sind Schatten und dicht stehende Gruppen.
+- **Schwankt nach Ort:** auf den Testdaten zwischen 58,3 % (BRS) und 93,9 % (JAS) gefundene Personen. Häufige Ursachen auf der Validierung sind Schatten und dicht stehende Gruppen.
 - **Der Sicherheitswert ist keine Wahrscheinlichkeit.** Er wurde nicht kalibriert, 60 % heißt nicht „in 6 von 10 Fällen richtig“.
 - **Nicht live:** mehrere Sekunden pro 4000x3000-Bild auf einem M2. Kein Video, keine Drohnensteuerung, keine Gesichtserkennung.
-- **Werte eher zu günstig:** Modellstand und Schwelle sind auf der Validierung ausgewählt, die Testdaten sind noch nicht ausgewertet.
 
 ## Daten
 
@@ -45,7 +68,7 @@ Die mitgelieferte Aufteilung wird nicht benutzt: 65 der 101 Testbilder sind byte
 | val | BLA, BRA, CAP, RAK, SB | 275 | 329 | 107 |
 | test | BLI, BRS, CAB, JAS, TRS | 318 | 411 | 120 |
 
-Die Testdaten werden erst ganz am Schluss einmal ausgewertet.
+Die Testdaten wurden erst ganz am Schluss einmal ausgewertet.
 
 ## Basismessung (Validierung)
 
